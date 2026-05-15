@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>标准正态分布 | 假设检验可视化 | α水平与P值动态演示</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #e0e8f0 100%);
+            font-family: 'Segoe UI', 'Roboto', 'Noto Sans', system-ui, sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .card {
+            max-width: 1200px;
+            width: 100%;
+            background: #fffff8;
+            border-radius: 56px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 28px 32px 36px;
+            transition: all 0.2s;
+            border: 1px solid #e4dbc8;
+        }
+
+        h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1f4870, #2f8b6f);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-align: center;
+            margin: 0 0 6px;
+            letter-spacing: -0.3px;
+        }
+
+        .sub {
+            text-align: center;
+            color: #5c6f87;
+            font-weight: 500;
+            border-bottom: 1px solid #dce5ef;
+            display: inline-block;
+            width: auto;
+            margin: 0 auto 20px;
+            padding-bottom: 6px;
+        }
+
+        .flex-main {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 28px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .canvas-area {
+            flex: 2;
+            min-width: 520px;
+            background: #fefcf5;
+            border-radius: 44px;
+            padding: 18px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            background: #ffffff;
+            border-radius: 28px;
+            box-shadow: inset 0 0 0 1px #efe2cf, 0 2px 6px rgba(0,0,0,0.05);
+            cursor: crosshair;
+        }
+
+        .control-panel {
+            flex: 1.2;
+            min-width: 280px;
+            background: #f9f6ef;
+            border-radius: 44px;
+            padding: 22px 24px;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.05);
+        }
+
+        .slider-group {
+            margin-bottom: 26px;
+        }
+
+        .param-label {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+            color: #2c5a6e;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 5px;
+            -webkit-appearance: none;
+            background: #cbdbe6;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        input[type="range"]:focus {
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #3f8a7c;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            border: 2px solid white;
+        }
+
+        .value-badge {
+            background: #fff2e0;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-family: monospace;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: #c2472a;
+        }
+
+        .stat-card {
+            background: #eef3f0;
+            border-radius: 32px;
+            padding: 16px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            font-family: monospace;
+            color: #c2472a;
+        }
+
+        .conclusion {
+            font-size: 1.1rem;
+            font-weight: bold;
+            padding: 12px;
+            border-radius: 40px;
+            margin-top: 16px;
+            text-align: center;
+            transition: 0.1s;
+        }
+
+        .reject {
+            background: #d9534f;
+            color: white;
+            box-shadow: 0 4px 12px rgba(217,83,79,0.3);
+        }
+
+        .not-reject {
+            background: #5cb85c;
+            color: white;
+            box-shadow: 0 4px 12px rgba(92,184,92,0.3);
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 15px;
+            font-size: 0.7rem;
+            color: #6b7e8c;
+            flex-wrap: wrap;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        button {
+            background: #ff884d;
+            border: none;
+            color: #1e1e2a;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.08s linear;
+            font-size: 0.8rem;
+        }
+
+        button:active {
+            transform: translateY(2px);
+        }
+
+        .footer-note {
+            font-size: 0.7rem;
+            text-align: center;
+            margin-top: 20px;
+            color: #9e8b72;
+        }
+
+        @media (max-width: 800px) {
+            .canvas-area { min-width: 360px; }
+            .stat-value { font-size: 1.3rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>📊 标准正态分布 · 假设检验可视化</h1>
+    <div class="sub">双侧检验 | 拒绝域随 α 收缩 | 样本统计量 z 值与 P 值动态判定</div>
+
+    <div class="flex-main">
+        <!-- Canvas 绘图区 -->
+        <div class="canvas-area">
+            <canvas id="normCanvas" width="750" height="440" style="width:100%; height:auto; max-width:750px; aspect-ratio:750/440"></canvas>
+            <div class="legend">
+                <span><span class="dot" style="background:#2c7da0;"></span> 概率密度曲线 φ(z)</span>
+                <span><span class="dot" style="background:#e63946;"></span> 双侧拒绝域 (α)</span>
+                <span><span class="dot" style="background:#e67e22;"></span> 样本统计量 z₀</span>
+                <span><span class="dot" style="background:#b0b0b0;"></span> 临界值 ±z_{α/2}</span>
+            </div>
+        </div>
+
+        <!-- 右侧控制区 -->
+        <div class="control-panel">
+            <div class="slider-group">
+                <div class="param-label">📐 显著性水平 α <span id="alphaVal" class="value-badge">0.05</span></div>
+                <input type="range" id="alphaSlider" min="0.001" max="0.2" step="0.001" value="0.05">
+                <div style="font-size:0.7rem;">α 越小，拒绝域越窄 (更严格)</div>
+            </div>
+
+            <div class="slider-group">
+                <div class="param-label">🎯 样本统计量 z₀ <span id="zVal" class="value-badge">1.96</span></div>
+                <input type="range" id="zSlider" min="-4" max="4" step="0.01" value="1.96">
+                <div style="font-size:0.7rem;">可拖动点，观察 P 值与拒绝域关系</div>
+            </div>
+
+            <div class="stat-card">
+                <div>📌 临界值 z_{α/2}</div>
+                <div class="stat-value" id="criticalVal">±1.960</div>
+                <div>🎲 双侧 P 值</div>
+                <div class="stat-value" id="pvalue">0.0500</div>
+            </div>
+
+            <div id="conclusionBox" class="conclusion not-reject">
+                ⚖️ 不拒绝原假设 H₀
+            </div>
+            <div style="margin-top: 12px; text-align:center;">
+                <button id="resetBtn">⟳ 重置典型值 (α=0.05, z=1.96)</button>
+            </div>
+        </div>
+    </div>
+    <div class="footer-note">
+        💡 双侧检验：H₀: μ = μ₀ ; H₁: μ ≠ μ₀ 。红色区域为拒绝域，面积 = α。当 |z₀| ≥ z_{α/2} 或 P值 ≤ α 时拒绝 H₀，否则不拒绝。
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- canvas 元素 ----------
+        const canvas = document.getElementById('normCanvas');
+        const ctx = canvas.getContext('2d');
+        const width = 750, height = 440;
+        canvas.width = width;
+        canvas.height = height;
+        
+        // 坐标系范围: x ∈ [-4.2, 4.2], y ∈ [0, 0.45] (标准正态PDF峰值≈0.399)
+        const xMin = -4.2, xMax = 4.2;
+        const yMin = 0, yMax = 0.46;
+        
+        // 标准正态分布 PDF
+        function pdf(x) {
+            return Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+        }
+        
+        // ---------- 误差函数与标准正态 CDF (用于 P 值计算) ----------
+        // 使用有理逼近计算误差函数 erf
+        function erf(x) {
+            // 系数 (Abramowitz and Stegun)
+            const a1 = 0.254829592;
+            const a2 = -0.284496736;
+            const a3 = 1.421413741;
+            const a4 = -1.453152027;
+            const a5 = 1.061405429;
+            const p = 0.3275911;
+            const sign = (x >= 0) ? 1 : -1;
+            x = Math.abs(x);
+            const t = 1.0 / (1.0 + p * x);
+            const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+            return sign * y;
+        }
+        
+        function cdfNorm(x) {
+            // 标准正态累积分布函数 Φ(x)
+            return 0.5 * (1 + erf(x / Math.sqrt(2)));
+        }
+        
+        // 双侧 P 值
+        function twoTailedPvalue(z) {
+            return 2 * (1 - cdfNorm(Math.abs(z)));
+        }
+        
+        // 根据 α 求双侧临界值 z_{α/2} (分位数)
+        function criticalValue(alpha) {
+            // 求 z 使得 P(Z > z) = alpha/2  => 1 - Φ(z) = alpha/2 => Φ(z) = 1 - alpha/2
+            const target = 1 - alpha / 2;
+            // 使用分位数近似 (数值求解)
+            // 标准正态分位数近似 (精确到 1e-6)
+            // 采用有理逼近 (反误差函数)
+            // 更简单: 二分法搜索
+            let low = -8, high = 8;
+            for (let i = 0; i < 60; i++) {
+                const mid = (low + high) / 2;
+                const cdfMid = cdfNorm(mid);
+                if (cdfMid < target) low = mid;
+                else high = mid;
+            }
+            return (low + high) / 2;
+        }
+        
+        // ----- 坐标映射 -----
+        function toCanvasX(x) {
+            return ((x - xMin) / (xMax - xMin)) * width;
+        }
+        function toCanvasY(y) {
+            return height - ((y - yMin) / (yMax - yMin)) * height;
+        }
+        
+        // ----- 绘制标准正态曲线 + 拒绝域填充 -----
+        let currentAlpha = 0.05;
+        let currentZ = 1.96;
+        
+        function drawDistAndRejection(alpha, zStat) {
+            ctx.clearRect(0, 0, width, height);
+            drawGridAndAxes();
+            
+            // 计算临界值
+            const zCrit = criticalValue(alpha);
+            const leftCrit = -zCrit;
+            const rightCrit = zCrit;
+            
+            // 1. 绘制完整概率密度曲线
+            ctx.beginPath();
+            let first = true;
+            const steps = 300;
+            for (let i = 0; i <= steps; i++) {
+                const x = xMin + (i / steps) * (xMax - xMin);
+                const y = pdf(x);
+                const canvasX = toCanvasX(x);
+                const canvasY = toCanvasY(y);
+                if (first) {
+                    ctx.moveTo(canvasX, canvasY);
+                    first = false;
+                } else {
+                    ctx.lineTo(canvasX, canvasY);
+                }
+            }
+            ctx.strokeStyle = "#2c7da0";
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+            
+            // 2. 填充双侧拒绝域 (红色半透明)
+            // 左尾: x ∈ [xMin, leftCrit]
+            const stepsFill = 200;
+            // 左尾填充
+            ctx.beginPath();
+            let firstLeft = true;
+            for (let i = 0; i <= stepsFill; i++) {
+                const t = i / stepsFill;
+                const x = xMin + t * (leftCrit - xMin);
+                const y = pdf(x);
+                const canvasX = toCanvasX(x);
+                const canvasY = toCanvasY(y);
+                if (firstLeft) {
+                    ctx.moveTo(canvasX, canvasY);
+                    firstLeft = false;
+                } else {
+                    ctx.lineTo(canvasX, canvasY);
+                }
+            }
+            // 连到底部
+            const bottomLeftX = toCanvasX(leftCrit);
+            const bottomY = toCanvasY(0);
+            ctx.lineTo(bottomLeftX, bottomY);
+            ctx.lineTo(toCanvasX(xMin), bottomY);
+            ctx.closePath();
+            ctx.fillStyle = "rgba(230, 57, 70, 0.35)";
+            ctx.fill();
+            
+            // 右尾填充: x ∈ [rightCrit, xMax]
+            ctx.beginPath();
+            let firstRight = true;
+            for (let i = 0; i <= stepsFill; i++) {
+                const t = i / stepsFill;
+                const x = rightCrit + t * (xMax - rightCrit);
+                const y = pdf(x);
+                const canvasX = toCanvasX(x);
+                const canvasY = toCanvasY(y);
+                if (firstRight) {
+                    ctx.moveTo(canvasX, canvasY);
+                    firstRight = false;
+                } else {
+                    ctx.lineTo(canvasX, canvasY);
+                }
+            }
+            const bottomRightX = toCanvasX(rightCrit);
+            ctx.lineTo(bottomRightX, bottomY);
+            ctx.lineTo(toCanvasX(xMax), bottomY);
+            ctx.closePath();
+            ctx.fill();
+            
+            // 绘制临界值虚线 (灰色)
+            const critXPix = toCanvasX(rightCrit);
+            const critXNeg = toCanvasX(leftCrit);
+            ctx.beginPath();
+            ctx.moveTo(critXPix, 0);
+            ctx.lineTo(critXPix, height);
+            ctx.moveTo(critXNeg, 0);
+            ctx.lineTo(critXNeg, height);
+            ctx.strokeStyle = "#b0b0b0";
+            ctx.lineWidth = 1.8;
+            ctx.setLineDash([6, 6]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // 标注临界值文本
+            ctx.fillStyle = "#b0b0b0";
+            ctx.font = "11px monospace";
+            ctx.fillText(`z_{α/2} = ${rightCrit.toFixed(3)}`, critXPix + 5, toCanvasY(0.02) + 5);
+            ctx.fillText(`-z_{α/2} = ${leftCrit.toFixed(3)}`, critXNeg - 80, toCanvasY(0.02) + 5);
+            
+            // 绘制样本统计量点 (zStat)
+            if (zStat >= xMin && zStat <= xMax) {
+                const pointX = toCanvasX(zStat);
+                const pdfVal = pdf(zStat);
+                const pointY = toCanvasY(pdfVal);
+                ctx.beginPath();
+                ctx.arc(pointX, pointY, 7, 0, 2 * Math.PI);
+                ctx.fillStyle = "#e67e22";
+                ctx.shadowBlur = 5;
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(pointX, pointY, 3, 0, 2 * Math.PI);
+                ctx.fillStyle = "#ffffff";
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                // 垂线
+                ctx.beginPath();
+                ctx.moveTo(pointX, pointY);
+                ctx.lineTo(pointX, toCanvasY(0));
+                ctx.strokeStyle = "#e67e22";
+                ctx.lineWidth = 1.8;
+                ctx.setLineDash([4, 4]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                // 标注 z0
+                ctx.fillStyle = "#e67e22";
+                ctx.font = "bold 12px monospace";
+                ctx.fillText(`z₀ = ${zStat.toFixed(3)}`, pointX + 8, pointY - 6);
+            }
+        }
+        
+        function drawGridAndAxes() {
+            ctx.save();
+            ctx.strokeStyle = "#d0dee9";
+            ctx.lineWidth = 0.8;
+            // 纵向网格线 (x)
+            const xTicks = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
+            xTicks.forEach(x => {
+                const cx = toCanvasX(x);
+                ctx.beginPath();
+                ctx.moveTo(cx, 0);
+                ctx.lineTo(cx, height);
+                ctx.stroke();
+                ctx.fillStyle = "#6f8faa";
+                ctx.font = "10px monospace";
+                ctx.fillText(x.toString(), cx - 6, toCanvasY(0) + 12);
+            });
+            // 横向网格 (y)
+            const yTicks = [0, 0.1, 0.2, 0.3, 0.4];
+            yTicks.forEach(y => {
+                const cy = toCanvasY(y);
+                ctx.beginPath();
+                ctx.moveTo(0, cy);
+                ctx.lineTo(width, cy);
+                ctx.stroke();
+                ctx.fillStyle = "#6f8faa";
+                ctx.fillText(y.toFixed(1), 6, cy - 3);
+            });
+            // 坐标轴
+            ctx.beginPath();
+            const zeroY = toCanvasY(0);
+            ctx.moveTo(0, zeroY);
+            ctx.lineTo(width, zeroY);
+            ctx.moveTo(toCanvasX(0), 0);
+            ctx.lineTo(toCanvasX(0), height);
+            ctx.strokeStyle = "#3c6e8f";
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            ctx.fillStyle = "#3c6e8f";
+            ctx.font = "bold 12px 'Segoe UI'";
+            ctx.fillText("z", width - 12, zeroY - 6);
+            ctx.fillText("φ(z)", toCanvasX(0) + 8, 18);
+            ctx.restore();
+        }
+        
+        // ----- 更新UI数值及结论 -----
+        const alphaSlider = document.getElementById('alphaSlider');
+        const zSlider = document.getElementById('zSlider');
+        const alphaValSpan = document.getElementById('alphaVal');
+        const zValSpan = document.getElementById('zVal');
+        const criticalValSpan = document.getElementById('criticalVal');
+        const pvalueSpan = document.getElementById('pvalue');
+        const conclusionDiv = document.getElementById('conclusionBox');
+        const resetBtn = document.getElementById('resetBtn');
+        
+        function updateEverything() {
+            const alpha = parseFloat(alphaSlider.value);
+            const zStat = parseFloat(zSlider.value);
+            
+            alphaValSpan.innerText = alpha.toFixed(4);
+            zValSpan.innerText = zStat.toFixed(3);
+            
+            const zCrit = criticalValue(alpha);
+            criticalValSpan.innerText = `±${zCrit.toFixed(4)}`;
+            
+            const pValue = twoTailedPvalue(zStat);
+            pvalueSpan.innerText = pValue.toFixed(6);
+            
+            // 决策: 如果 |zStat| >= zCrit 或者 pValue <= alpha 则拒绝
+            const reject = (Math.abs(zStat) >= zCrit) || (pValue <= alpha);
+            if (reject) {
+                conclusionDiv.innerHTML = "🚫 拒绝原假设 H₀ &nbsp; | &nbsp; 统计显著";
+                conclusionDiv.className = "conclusion reject";
+            } else {
+                conclusionDiv.innerHTML = "✅ 不拒绝原假设 H₀ &nbsp; | &nbsp; 无显著差异";
+                conclusionDiv.className = "conclusion not-reject";
+            }
+            
+            // 重绘曲线与拒绝域
+            drawDistAndRejection(alpha, zStat);
+        }
+        
+        function resetToDefault() {
+            alphaSlider.value = '0.05';
+            zSlider.value = '1.96';
+            updateEverything();
+        }
+        
+        alphaSlider.addEventListener('input', updateEverything);
+        zSlider.addEventListener('input', updateEverything);
+        resetBtn.addEventListener('click', resetToDefault);
+        
+        // 可选: 点击 canvas 获取点? 增加交互，将点击位置的 x 坐标转换为 z 值，从而移动统计量滑块
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const mouseX = (e.clientX - rect.left) * scaleX;
+            // 将像素坐标转为实际 z 值
+            const z = xMin + (mouseX / width) * (xMax - xMin);
+            if (z >= xMin && z <= xMax) {
+                zSlider.value = z.toFixed(3);
+                updateEverything();
+            }
+        });
+        
+        // 初始化绘图
+        updateEverything();
+        
+        // 增加窗口自适应 (尺寸固定，无需额外操作，但重新保证映射正确)
+        window.addEventListener('resize', () => {
+            drawDistAndRejection(parseFloat(alphaSlider.value), parseFloat(zSlider.value));
+        });
+    })();
+</script>
+</body>
+</html>
